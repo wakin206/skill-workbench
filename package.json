@@ -1,0 +1,11 @@
+{
+  "name": "skill-workbench",
+  "private": true,
+  "version": "0.1.0",
+  "description": "本地优先的 skill 更新与管理工作台",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build"
+  },
+  "packageManager": "pnpm@11.20.0"
+}
