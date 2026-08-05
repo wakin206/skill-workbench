@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --experimental-sqlite --experimental-strip-types src/index.ts",
     "build": "tsc --noEmit",
-    "start": "node --experimental-sqlite --experimental-strip-types src/index.ts"
+    "start": "node --experimental-sqlite --experimental-strip-types src/index.ts",
+    "test": "node --experimental-strip-types --test src/scanners/parse.test.ts"
   },
   "dependencies": {
     "fastify": "^5.0.0"

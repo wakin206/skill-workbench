@@ -20,8 +20,8 @@ const start = async () => {
   try {
     const stats = scanLocalSkills();
     app.log.info(`local scan: ${JSON.stringify(stats)} (${Date.now() - t0}ms)`);
-  } catch (e) {
-    app.log.error('local scan failed', e);
+  } catch (err) {
+    app.log.error({ err }, 'local scan failed');
   }
   await app.listen({ port: PORT, host: '127.0.0.1' });
   app.log.info(`skill-workbench server on http://127.0.0.1:${PORT}`);

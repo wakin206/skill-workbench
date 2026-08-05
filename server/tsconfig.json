@@ -1,15 +1,19 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "lib": ["ES2023"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "outDir": "dist",
     "rootDir": "src",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "experimentalVmModules": true
+
+    // 运行时由 Node 原生 strip-types 直接执行 .ts，源码里的 import 必须带 .ts 后缀；
+    // tsc 只做类型检查不产出，故开启 allowImportingTsExtensions + noEmit。
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
   "include": ["src"]
 }
