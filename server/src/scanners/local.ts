@@ -1,27 +1,31 @@
+/**
+ * 本地 skill 扫描器（Phase A：每次启动全量刷新，覆盖式写入 data/skills.json）。
+ *
+ * 仅读取 ~/.workbuddy/skills 下的目录，解析每个 SKILL.md 的元数据与体量，
+ * 不修改任何源文件（R1 的延伸：扫描只读）。
+ */
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { db } from '../db.ts';
 import { parseSkillMd } from './parse.ts';
+import { setSkills, type SkillRecord } from '../store.ts';
 
 const SKILLS_ROOT = join(homedir(), '.workbuddy', 'skills');
 
-export type ScanStats = { found: number; added: number; updated: number; skipped: number };
+export type ScanStats = { found: number; scanned: number; skipped: number };
 
-// 扫描本地已装 skill 目录，upsert 进 skills 表（Phase A 简化：每次启动全量刷新）
 export function scanLocalSkills(): ScanStats {
   if (!existsSync(SKILLS_ROOT)) {
-    return { found: 0, added: 0, updated: 0, skipped: 0 };
+    return { found: 0, scanned: 0, skipped: 0 };
   }
+
   const entries = readdirSync(SKILLS_ROOT).filter((n) => {
     const p = join(SKILLS_ROOT, n);
     return statSync(p).isDirectory() && !n.startsWith('_') && n !== 'node_modules';
   });
 
-  let added = 0;
-  let updated = 0;
+  const records: SkillRecord[] = [];
   let skipped = 0;
-  const now = new Date().toISOString();
 
   for (const id of entries) {
     const skillMd = join(SKILLS_ROOT, id, 'SKILL.md');
@@ -30,62 +34,43 @@ export function scanLocalSkills(): ScanStats {
       continue;
     }
 
+    let raw: string;
     let meta;
     try {
-      meta = parseSkillMd(readFileSync(skillMd, 'utf8'));
+      raw = readFileSync(skillMd, 'utf8');
+      meta = parseSkillMd(raw);
     } catch {
-      // 单个 skill 解析失败不应中断整轮扫描
+      // 单文件解析失败不应中断整轮扫描
       skipped++;
       continue;
     }
 
-    const name = meta.name ?? id;
-    // 描述取不到时写 NULL 而非空串，便于前端区分「作者没写」和「解析失败」
-    const description = meta.description ?? null;
-
-    const existing = db.prepare('SELECT id FROM skills WHERE id = ?').get(id) as
-      | { id: string }
-      | undefined;
-
-    if (existing) {
-      db.prepare(
-        `UPDATE skills
-            SET name=?, display_name=?, description=?, version=?, author=?, license=?,
-                raw_path=?, last_fetched_at=?, updated_at=?
-          WHERE id=?`
-      ).run(
-        name,
-        name,
-        description,
-        meta.version ?? null,
-        meta.author ?? null,
-        meta.license ?? null,
-        skillMd,
-        now,
-        now,
-        id
-      );
-      updated++;
-    } else {
-      db.prepare(
-        `INSERT INTO skills (id, name, display_name, description, version, author, license,
-                             source, installed, raw_path, last_fetched_at, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?, 'local', 1, ?,?,?,?)`
-      ).run(
-        id,
-        name,
-        name,
-        description,
-        meta.version ?? null,
-        meta.author ?? null,
-        meta.license ?? null,
-        skillMd,
-        now,
-        now,
-        now
-      );
-      added++;
-    }
+    const buf = Buffer.from(raw, 'utf8');
+    records.push({
+      id,
+      name: meta.name ?? id,
+      description: meta.description ?? null,
+      version: meta.version ?? null,
+      author: meta.author ?? null,
+      license: meta.license ?? null,
+      source: 'local',
+      installed: true,
+      rawPath: skillMd,
+      bytes: buf.length,
+      lines: raw.split('\n').length,
+      lastFetchedAt: new Date().toISOString(),
+    });
   }
-  return { found: entries.length, added, updated, skipped };
+
+  setSkills(records);
+  return { found: entries.length, scanned: records.length, skipped };
+}
+
+/** 读取某个 skill 的 SKILL.md 原文（详情接口用，只读） */
+export function readSkillContent(rawPath: string): string | null {
+  try {
+    return readFileSync(rawPath, 'utf8');
+  } catch {
+    return null;
+  }
 }

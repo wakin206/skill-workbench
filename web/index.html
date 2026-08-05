@@ -1,12 +1,29 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Skill 管理工作台</title>
+    <title>Skill Workbench · 技能资产工作台</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">◆</span>
+        <span class="brand-name">Skill Workbench</span>
+        <span class="brand-sub">技能资产工作台</span>
+      </div>
+      <div class="search">
+        <input id="globalSearch" type="search" placeholder="搜索技能名称 / 别名 / 备注 / 标签…" />
+      </div>
+      <nav class="nav">
+        <a href="#/overview" data-route="overview">总览</a>
+        <a href="#/library" data-route="library">Skill 库</a>
+        <a href="#/categories" data-route="categories">分类</a>
+      </nav>
+    </header>
+    <main id="app" class="app"><!-- view rendered here --></main>
+    <div id="toast" class="toast" hidden></div>
+    <script src="/app.js" type="module"></script>
   </body>
 </html>
