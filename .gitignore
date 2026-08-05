@@ -4,8 +4,14 @@ build/
 *.log
 .env
 .env.local
-data/*.db
-data/*.db-journal
+# 本地 SQLite 数据库（任意层级，含 server/data/）
+**/data/*.db
+**/data/*.db-journal
+**/data/*.db-wal
+**/data/*.db-shm
+
+# pnpm 安装中断时可能残留的临时目录
+_tmp_*/
 .DS_Store
 Thumbs.db
 .cache/
