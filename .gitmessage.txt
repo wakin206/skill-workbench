@@ -1,0 +1,15 @@
+# ===== 提交信息模板（Conventional Commits）=====
+# 第一行（subject）必填，格式：<type>(<scope>): <subject>
+#   type  : feat | fix | docs | style | refactor | perf | test | chore | build | ci
+#   scope : 可选，本项目常用 server / web / shared / db / scanner / api / deps
+#   subject: 祈使句、动词开头、不加句号、≤ 50 字
+# 示例：feat(scanner): 支持 YAML 块标量格式的 description
+#
+# 空一行后写正文（body，可选）：说明为什么做、怎么做，每行 ≤ 72 字
+#
+# 脚注（footer，可选）：
+#   关联 Issue： Closes #12  或  Refs #34
+#   破坏性变更： BREAKING CHANGE: 描述
+#
+# 删除本行及以下的 # 注释后提交即可
+# ---------------------------------------------------------------
