@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
-import { db } from './db.js';
-import { scanLocalSkills } from './scanners/local.js';
+import { db } from './db.ts';
+import { scanLocalSkills } from './scanners/local.ts';
 
 const app = Fastify({ logger: true });
 const PORT = Number(process.env.PORT ?? 8787);

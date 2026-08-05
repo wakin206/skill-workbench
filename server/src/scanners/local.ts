@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { db } from '../db.js';
+import { db } from '../db.ts';
 
 const SKILLS_ROOT = join(homedir(), '.workbuddy', 'skills');
 

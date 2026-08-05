@@ -1,5 +1,5 @@
 packages:
   - server
   - web
-allowBuilds:
-  esbuild: true
+onlyBuiltDependencies:
+  - esbuild
