@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill 工作台 · 界面原型 v1</title>
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --surface-2: #F1F0EC;
+    --border: #E4E3DE;
+    --border-2: #D3D1C7;
+    --text: #1C1C1A;
+    --text-2: #6B6A64;
+    --text-3: #9A9992;
+    --accent: #0F6E56;
+    --accent-bg: #E1F5EE;
+    --warn: #BA7517;
+    --warn-bg: #FAEEDA;
+    --danger: #A32D2D;
+    --danger-bg: #FCEBEB;
+    --r: 8px;
+    --r-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 14px; line-height: 1.6;
+  }
+  button { font-family: inherit; font-size: inherit; cursor: pointer; }
+
+  /* ---------- 提示条 ---------- */
+  .banner {
+    background: #2C2C2A; color: #F1EFE8; padding: 8px 20px;
+    font-size: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .banner b { font-weight: 500; color: #fff; }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    height: 52px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px; padding: 0 20px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 500; font-size: 15px; }
+  .logo .mark {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 12px; font-weight: 500;
+  }
+  .search {
+    flex: 1; max-width: 420px; position: relative;
+  }
+  .search input {
+    width: 100%; height: 32px; border: 1px solid var(--border-2); border-radius: var(--r);
+    padding: 0 12px 0 32px; font-size: 13px; font-family: inherit;
+    background: var(--surface-2); color: var(--text); outline: none;
+  }
+  .search input:focus { border-color: var(--accent); background: #fff; }
+  .search .icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 12px; height: 12px; border: 1.5px solid var(--text-3); border-radius: 50%;
+  }
+  .search .icon::after {
+    content: ''; position: absolute; right: -4px; bottom: -3px;
+    width: 5px; height: 1.5px; background: var(--text-3); transform: rotate(45deg);
+  }
+  .spacer { flex: 1; }
+  .btn {
+    height: 32px; padding: 0 13px; border-radius: var(--r);
+    border: 1px solid var(--border-2); background: var(--surface);
+    color: var(--text); font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--text-3); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #0b5a46; }
+  .btn-sm { height: 27px; padding: 0 10px; font-size: 12px; }
+  .scan-time { font-size: 12px; color: var(--text-3); }
+
+  /* ---------- 主布局 ---------- */
+  .layout { display: flex; min-height: calc(100vh - 52px); }
+  .sidebar {
+    width: 208px; flex-shrink: 0; background: var(--surface);
+    border-right: 1px solid var(--border); padding: 14px 10px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+    border-radius: var(--r); color: var(--text-2); font-size: 13px;
+    cursor: pointer; margin-bottom: 2px; border: none; background: none;
+    width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: var(--surface-2); }
+  .nav-item.on { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
+  .nav-item .count { margin-left: auto; font-size: 11px; color: var(--text-3); }
+  .nav-group {
+    font-size: 11px; color: var(--text-3); padding: 14px 10px 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .nav-group button {
+    border: none; background: none; color: var(--text-3); font-size: 15px;
+    line-height: 1; padding: 0 2px;
+  }
+  .nav-group button:hover { color: var(--accent); }
+
+  .main { flex: 1; padding: 22px 26px; min-width: 0; }
+  .page-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+  .page-head h1 { font-size: 19px; font-weight: 500; }
+  .page-head .sub { font-size: 13px; color: var(--text-2); }
+
+  /* ---------- 指标卡 ---------- */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+  .metric {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-lg); padding: 14px 16px;
+  }
+  .metric .label { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
+  .metric .num { font-size: 25px; font-weight: 500; line-height: 1.2; }
+  .metric .num small { font-size: 13px; color: var(--text-3); font-weight: 400; }
+  .metric.alert { background: var(--warn-bg); border-color: #EFD9AE; }
+  .metric.alert .num { color: var(--warn); }
+
+  /* ---------- 区块 ---------- */
+  .section { margin-bottom: 22px; }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+  }
+  .section-head h2 { font-size: 14px; font-weight: 500; }
+  .section-head .more { font-size: 12px; color: var(--accent); cursor: pointer; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-lg); padding: 16px 18px;
+  }
+
+  /* ---------- 待办 ---------- */
+  .todo { display: flex; align-items: flex-start; gap: 11px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .todo:last-child { border-bottom: none; padding-bottom: 0; }
+  .todo:first-child { padding-top: 0; }
+  .todo .badge {
+    flex-shrink: 0; width: 20px; height: 20px; border-radius: 5px; margin-top: 2px;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500;
+  }
+  .badge.w { background: var(--warn-bg); color: var(--warn); }
+  .badge.d { background: var(--danger-bg); color: var(--danger); }
+  .todo .body { flex: 1; min-width: 0; }
+  .todo .t { font-size: 13px; margin-bottom: 1px; }
+  .todo .d { font-size: 12px; color: var(--text-2); }
+  .todo .act { flex-shrink: 0; }
+
+  /* ---------- 分布条 ---------- */
+  .dist-row { display: flex; align-items: center; gap: 11px; margin-bottom: 9px; font-size: 13px; }
+  .dist-row:last-child { margin-bottom: 0; }
+  .dist-row .nm { width: 92px; flex-shrink: 0; color: var(--text-2); font-size: 12px; }
+  .dist-row .bar { flex: 1; height: 7px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+  .dist-row .fill { height: 100%; border-radius: 4px; }
+  .dist-row .n { width: 24px; text-align: right; font-size: 12px; color: var(--text-2); }
+
+  /* ---------- 工具条 ---------- */
+  .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chip {
+    height: 28px; padding: 0 11px; border-radius: 14px; border: 1px solid var(--border-2);
+    background: var(--surface); font-size: 12px; color: var(--text-2);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: .6; font-size: 11px; }
+  .view-toggle { margin-left: auto; display: flex; border: 1px solid var(--border-2); border-radius: var(--r); overflow: hidden; }
+  .view-toggle button {
+    border: none; background: var(--surface); padding: 5px 11px; font-size: 12px; color: var(--text-2);
+  }
+  .view-toggle button.on { background: var(--surface-2); color: var(--text); font-weight: 500; }
+
+  /* ---------- Skill 卡片 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 12px; }
+  .skill-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 14px 16px; cursor: pointer; display: flex; flex-direction: column;
+    min-height: 148px; transition: border-color .12s;
+  }
+  .skill-card:hover { border-color: var(--text-3); }
+  .skill-card.warn { border-color: #EFD9AE; background: #FFFDF8; }
+  .sc-top { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 7px; }
+  .sc-icon {
+    width: 30px; height: 30px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; color: #fff;
+  }
+  .sc-name { flex: 1; min-width: 0; }
+  .sc-name .n1 {
+    font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sc-name .n2 {
+    font-size: 11px; color: var(--text-3); font-family: ui-monospace, Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sc-desc {
+    font-size: 12.5px; color: var(--text-2); line-height: 1.55; margin-bottom: 11px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .sc-foot { margin-top: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; padding: 1.5px 7px; border-radius: 4px;
+    background: var(--surface-2); color: var(--text-2);
+  }
+  .tag.cat { color: #fff; }
+  .tag.note::before { content: '✎ '; opacity: .7; }
+  .sc-meta { margin-left: auto; font-size: 11px; color: var(--text-3); }
+  .conflict-flag {
+    font-size: 11px; color: var(--warn); background: var(--warn-bg);
+    padding: 1.5px 7px; border-radius: 4px;
+  }
+
+  /* ---------- 列表视图 ---------- */
+  .list-view { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+  .lv-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+    border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px;
+  }
+  .lv-row:last-child { border-bottom: none; }
+  .lv-row:hover { background: var(--surface-2); }
+  .lv-row.head { background: var(--surface-2); font-size: 12px; color: var(--text-2); cursor: default; }
+  .lv-row.head:hover { background: var(--surface-2); }
+  .lv-name { width: 210px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-desc { flex: 1; min-width: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .lv-cat { width: 86px; flex-shrink: 0; }
+  .lv-ver { width: 60px; flex-shrink: 0; color: var(--text-3); font-size: 12px; }
+  .lv-size { width: 62px; flex-shrink: 0; color: var(--text-3); font-size: 12px; text-align: right; }
+
+  /* ---------- 详情页 ---------- */
+  .detail { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 18px; }
+  .doc {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 22px 26px;
+  }
+  .doc h1 { font-size: 20px; font-weight: 500; margin-bottom: 3px; }
+  .doc .doc-id { font-size: 12px; color: var(--text-3); font-family: ui-monospace, monospace; margin-bottom: 16px; }
+  .doc pre {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r);
+    padding: 13px 15px; font-size: 12px; font-family: ui-monospace, Consolas, monospace;
+    overflow-x: auto; line-height: 1.65; color: #333;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .doc-tabs { display: flex; gap: 2px; margin-bottom: 15px; border-bottom: 1px solid var(--border); }
+  .doc-tabs button {
+    border: none; background: none; padding: 7px 13px; font-size: 13px; color: var(--text-2);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .doc-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+  .aside { display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; }
+  .panel h3 { font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 11px; }
+  .kv { display: flex; font-size: 12.5px; padding: 5px 0; gap: 10px; }
+  .kv .k { width: 62px; flex-shrink: 0; color: var(--text-3); }
+  .kv .v { flex: 1; min-width: 0; word-break: break-all; }
+  .kv .v.mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+  textarea {
+    width: 100%; border: 1px solid var(--border-2); border-radius: var(--r);
+    padding: 8px 10px; font-family: inherit; font-size: 12.5px; resize: vertical;
+    min-height: 72px; outline: none; color: var(--text); background: var(--surface-2);
+  }
+  textarea:focus { border-color: var(--accent); background: #fff; }
+  select {
+    width: 100%; height: 30px; border: 1px solid var(--border-2); border-radius: var(--r);
+    padding: 0 8px; font-family: inherit; font-size: 12.5px; background: var(--surface-2);
+    color: var(--text); outline: none;
+  }
+  .tag-editor { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .tag-editor .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 3px 8px; }
+  .tag-editor .tag i { cursor: pointer; font-style: normal; opacity: .5; }
+  .tag-add {
+    border: 1px dashed var(--border-2); background: none; border-radius: 4px;
+    font-size: 11.5px; padding: 3px 9px; color: var(--text-3);
+  }
+  .save-hint { font-size: 11.5px; color: var(--accent); margin-top: 8px; display: flex; align-items: center; gap: 5px; }
+  .save-hint::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* ---------- 分类管理 ---------- */
+  .cat-row {
+    display: flex; align-items: center; gap: 11px; padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+  .cat-name { font-size: 13.5px; }
+  .cat-count { font-size: 12px; color: var(--text-3); }
+  .cat-acts { margin-left: auto; display: flex; gap: 6px; }
+
+  .empty { text-align: center; padding: 46px 20px; color: var(--text-3); font-size: 13px; }
+  .hidden { display: none !important; }
+
+  .note-preview {
+    background: #FFFBEB; border-left: 2px solid var(--warn); padding: 6px 10px;
+    font-size: 12px; color: #7A5410; border-radius: 0 4px 4px 0; margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <span>界面原型 v1 · 数据来自本机 <b>~/.workbuddy/skills</b> 真实扫描结果（12 个）· 分类与备注为设计示意</span>
+  <span>点击左侧导航与卡片可切换页面</span>
+</div>
+
+<div class="topbar">
+  <div class="logo"><span class="mark">S</span>Skill 工作台</div>
+  <div class="search">
+    <span class="icon"></span>
+    <input id="q" type="text" placeholder="搜索名称、描述、备注…">
+  </div>
+  <div class="spacer"></div>
+  <span class="scan-time">上次扫描 3 分钟前</span>
+  <button class="btn" onclick="fakeScan(this)">重新扫描</button>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <button class="nav-item on" data-page="overview"><span class="dot"></span>总览</button>
+    <button class="nav-item" data-page="library"><span class="dot"></span>Skill 库<span class="count">12</span></button>
+    <button class="nav-item" data-page="categories"><span class="dot"></span>分类管理</button>
+    <div class="nav-group">分类 <button title="新建分类" onclick="go('categories')">+</button></div>
+    <div id="catNav"></div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ========== 总览 ========== -->
+    <section id="page-overview">
+      <div class="page-head">
+        <h1>总览</h1>
+        <span class="sub">本机已安装 12 个 skill，其中 2 个需要处理</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="label">已安装</div><div class="num">12</div></div>
+        <div class="metric"><div class="label">已分类</div><div class="num">12 <small>/ 12</small></div></div>
+        <div class="metric"><div class="label">写过备注</div><div class="num">4 <small>/ 12</small></div></div>
+        <div class="metric alert"><div class="label">需要处理</div><div class="num">2</div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>需要你处理</h2></div>
+        <div class="card">
+          <div class="todo">
+            <span class="badge d">!</span>
+            <div class="body">
+              <div class="t">两个 skill 同名：<b>context-optimizer</b></div>
+              <div class="d">目录 <code>context-optimizer</code> 与 <code>context-optimizer-by-waleychenyue</code> 声明了相同的 name，触发时可能互相干扰</div>
+            </div>
+            <div class="act"><button class="btn btn-sm" onclick="go('library')">去比对</button></div>
+          </div>
+          <div class="todo">
+            <span class="badge w">?</span>
+            <div class="body">
+              <div class="t">2 个 skill 的目录名是雪花 ID，无法辨认</div>
+              <div class="d"><code>skill_2059464154913587200</code> 等，建议设置别名</div>
+            </div>
+            <div class="act"><button class="btn btn-sm" onclick="go('library')">去命名</button></div>
+          </div>
+          <div class="todo">
+            <span class="badge w">i</span>
+            <div class="body">
+              <div class="t">6 个 skill 未声明版本号</div>
+              <div class="d">无法判断是否有更新，Phase B 接入远端源后会受影响</div>
+            </div>
+            <div class="act"><button class="btn btn-sm" disabled style="opacity:.45;cursor:default">暂不处理</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>分类分布</h2><span class="more" onclick="go('library')">查看全部 →</span></div>
+        <div class="card" id="dist"></div>
+      </div>
+    </section>
+
+    <!-- ========== Skill 库 ========== -->
+    <section id="page-library" class="hidden">
+      <div class="page-head">
+        <h1>Skill 库</h1>
+        <span class="sub" id="libCount"></span>
+      </div>
+      <div class="toolbar" id="filters"></div>
+      <div class="grid" id="grid"></div>
+      <div class="list-view hidden" id="list"></div>
+      <div class="empty hidden" id="emptyTip">没有匹配的 skill，换个关键词试试</div>
+    </section>
+
+    <!-- ========== 详情 ========== -->
+    <section id="page-detail" class="hidden">
+      <div class="page-head">
+        <button class="btn btn-sm" onclick="go('library')">← 返回列表</button>
+      </div>
+      <div class="detail">
+        <div class="doc">
+          <h1 id="dName"></h1>
+          <div class="doc-id" id="dId"></div>
+          <div class="doc-tabs">
+            <button class="on">SKILL.md</button>
+            <button>文件树</button>
+            <button>使用记录</button>
+          </div>
+          <pre id="dBody"></pre>
+        </div>
+        <aside class="aside">
+          <div class="panel">
+            <h3>元信息</h3>
+            <div id="dMeta"></div>
+          </div>
+          <div class="panel">
+            <h3>我的备注</h3>
+            <textarea id="dNote" placeholder="这个 skill 什么时候用？有什么坑？写给三个月后的自己。"></textarea>
+            <div class="save-hint">失焦自动保存</div>
+          </div>
+          <div class="panel">
+            <h3>标签</h3>
+            <div class="tag-editor" id="dTags"></div>
+            <button class="tag-add">+ 添加标签</button>
+          </div>
+          <div class="panel">
+            <h3>分类</h3>
+            <select id="dCat"></select>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========== 分类管理 ========== -->
+    <section id="page-categories" class="hidden">
+      <div class="page-head">
+        <h1>分类管理</h1>
+        <span class="sub">分类只存在于工作台，不会改动你的 SKILL.md 文件</span>
+      </div>
+      <div class="card" style="max-width:560px">
+        <div id="catList"></div>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm">+ 新建分类</button>
+          <button class="btn btn-sm">导入分类模板</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const catOf = (id) => CATEGORIES.find(c => c.id === id);
+const fmtSize = (b) => b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B';
+const initials = (s) => s.replace(/[^a-zA-Z\u4e00-\u9fa5]/g, '').slice(0, 2).toUpperCase();
+
+let state = { page: 'overview', cat: 'all', q: '', view: 'grid', detail: null };
+
+function go(page, id) {
+  state.page = page;
+  if (id) state.detail = SKILLS.find(s => s.id === id);
+  ['overview', 'library', 'detail', 'categories'].forEach(p => {
+    $('#page-' + p).classList.toggle('hidden', p !== page);
+  });
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('on', n.dataset.page === page);
+  });
+  if (page === 'detail') renderDetail();
+  window.scrollTo(0, 0);
+}
+
+function renderNav() {
+  $('#catNav').innerHTML = CATEGORIES.map(c => {
+    const n = SKILLS.filter(s => s.category === c.id).length;
+    return `<button class="nav-item" onclick="filterCat('${c.id}')">
+      <span class="dot" style="background:${c.color};opacity:1"></span>${c.name}
+      <span class="count">${n}</span></button>`;
+  }).join('');
+}
+
+function filterCat(id) { state.cat = id; go('library'); renderLibrary(); }
+
+function renderDist() {
+  const max = Math.max(...CATEGORIES.map(c => SKILLS.filter(s => s.category === c.id).length));
+  $('#dist').innerHTML = CATEGORIES.map(c => {
+    const n = SKILLS.filter(s => s.category === c.id).length;
+    return `<div class="dist-row">
+      <span class="nm">${c.name}</span>
+      <span class="bar"><span class="fill" style="width:${n / max * 100}%;background:${c.color}"></span></span>
+      <span class="n">${n}</span></div>`;
+  }).join('');
+}
+
+function renderFilters() {
+  const total = SKILLS.length;
+  $('#filters').innerHTML =
+    `<button class="chip ${state.cat === 'all' ? 'on' : ''}" onclick="filterCat('all')">全部 <span class="n">${total}</span></button>` +
+    CATEGORIES.map(c => {
+      const n = SKILLS.filter(s => s.category === c.id).length;
+      return `<button class="chip ${state.cat === c.id ? 'on' : ''}" onclick="filterCat('${c.id}')">${c.name} <span class="n">${n}</span></button>`;
+    }).join('') +
+    `<div class="view-toggle">
+      <button class="${state.view === 'grid' ? 'on' : ''}" onclick="setView('grid')">卡片</button>
+      <button class="${state.view === 'list' ? 'on' : ''}" onclick="setView('list')">列表</button>
+    </div>`;
+}
+
+function setView(v) { state.view = v; renderLibrary(); }
+
+function match(s) {
+  const q = state.q.trim().toLowerCase();
+  if (state.cat !== 'all' && s.category !== state.cat) return false;
+  if (!q) return true;
+  return (s.name + s.alias + s.desc + s.note + s.tags.join('')).toLowerCase().includes(q);
+}
+
+function renderLibrary() {
+  renderFilters();
+  const rows = SKILLS.filter(match);
+  $('#libCount').textContent = `显示 ${rows.length} 个` + (state.cat !== 'all' ? `，分类：${catOf(state.cat).name}` : '');
+  $('#emptyTip').classList.toggle('hidden', rows.length > 0);
+  $('#grid').classList.toggle('hidden', state.view !== 'grid' || !rows.length);
+  $('#list').classList.toggle('hidden', state.view !== 'list' || !rows.length);
+
+  $('#grid').innerHTML = rows.map(s => {
+    const c = catOf(s.category);
+    const title = s.alias || s.name;
+    return `<div class="skill-card ${s.conflict ? 'warn' : ''}" onclick="go('detail','${s.id}')">
+      <div class="sc-top">
+        <div class="sc-icon" style="background:${c.color}">${initials(title)}</div>
+        <div class="sc-name">
+          <div class="n1">${title}</div>
+          <div class="n2">${s.id}</div>
+        </div>
+      </div>
+      ${s.note ? `<div class="note-preview">${s.note}</div>` : ''}
+      <div class="sc-desc">${s.desc}</div>
+      <div class="sc-foot">
+        <span class="tag cat" style="background:${c.color}">${c.name}</span>
+        ${s.conflict ? '<span class="conflict-flag">名称冲突</span>' : ''}
+        ${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+        <span class="sc-meta">${s.version ? 'v' + s.version : '无版本'} · ${fmtSize(s.bytes)}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  $('#list').innerHTML =
+    `<div class="lv-row head">
+      <span class="lv-name">名称</span><span class="lv-desc">描述</span>
+      <span class="lv-cat">分类</span><span class="lv-ver">版本</span><span class="lv-size">体量</span>
+    </div>` +
+    rows.map(s => {
+      const c = catOf(s.category);
+      return `<div class="lv-row" onclick="go('detail','${s.id}')">
+        <span class="lv-name">${s.alias || s.name}${s.conflict ? ' <span class="conflict-flag">冲突</span>' : ''}</span>
+        <span class="lv-desc">${s.desc}</span>
+        <span class="lv-cat"><span class="tag cat" style="background:${c.color}">${c.name}</span></span>
+        <span class="lv-ver">${s.version ? 'v' + s.version : '—'}</span>
+        <span class="lv-size">${fmtSize(s.bytes)}</span>
+      </div>`;
+    }).join('');
+}
+
+function renderDetail() {
+  const s = state.detail; if (!s) return;
+  $('#dName').textContent = s.alias || s.name;
+  $('#dId').textContent = s.raw_path || ('~/.workbuddy/skills/' + s.id + '/SKILL.md');
+  $('#dBody').textContent = s.id === 'token-guard' ? SKILL_MD_SAMPLE
+    : '---\nname: ' + s.name + '\ndescription: ' + s.desc.slice(0, 60) + '…\n'
+      + (s.version ? 'version: ' + s.version + '\n' : '') + '---\n\n# ' + s.name
+      + '\n\n（原型中此处渲染 SKILL.md 完整正文，共 ' + s.lines + ' 行）';
+  $('#dMeta').innerHTML = [
+    ['目录名', s.id, true], ['声明名', s.name, false],
+    ['版本', s.version ? 'v' + s.version : '未声明', false],
+    ['体量', fmtSize(s.bytes) + ' · ' + s.lines + ' 行', false],
+    ['来源', '本地目录', false], ['最近使用', s.lastUsed, false],
+  ].map(([k, v, mono]) => `<div class="kv"><span class="k">${k}</span><span class="v ${mono ? 'mono' : ''}">${v}</span></div>`).join('');
+  $('#dNote').value = s.note;
+  $('#dTags').innerHTML = s.tags.map(t => `<span class="tag">${t} <i>×</i></span>`).join('')
+    || '<span style="font-size:12px;color:var(--text-3)">还没有标签</span>';
+  $('#dCat').innerHTML = CATEGORIES.map(c =>
+    `<option ${c.id === s.category ? 'selected' : ''}>${c.name}</option>`).join('') + '<option>＋ 新建分类…</option>';
+}
+
+function renderCategories() {
+  $('#catList').innerHTML = CATEGORIES.map(c => {
+    const n = SKILLS.filter(s => s.category === c.id).length;
+    return `<div class="cat-row">
+      <span class="cat-swatch" style="background:${c.color}"></span>
+      <span class="cat-name">${c.name}</span>
+      <span class="cat-count">${n} 个</span>
+      <span class="cat-acts">
+        <button class="btn btn-sm">重命名</button>
+        <button class="btn btn-sm">删除</button>
+      </span></div>`;
+  }).join('');
+}
+
+function fakeScan(btn) {
+  const t = btn.textContent; btn.textContent = '扫描中…'; btn.disabled = true;
+  setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 900);
+}
+
+document.querySelectorAll('.nav-item[data-page]').forEach(n => {
+  n.onclick = () => { if (n.dataset.page === 'library') state.cat = 'all'; go(n.dataset.page); renderLibrary(); };
+});
+$('#q').oninput = (e) => { state.q = e.target.value; if (state.page !== 'library') go('library'); renderLibrary(); };
+
+renderNav(); renderDist(); renderLibrary(); renderCategories();
+</script>
+</body>
+</html>

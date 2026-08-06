@@ -10,6 +10,9 @@ build/
 **/data/*.db-wal
 **/data/*.db-shm
 
+# 运行时生成的文件型存储（扫描结果 / 用户标注 / 分类），启动即重建
+server/data/
+
 # pnpm 安装中断时可能残留的临时目录
 _tmp_*/
 .DS_Store
