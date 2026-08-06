@@ -8,15 +8,17 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { extname, normalize, join } from 'node:path';
-import { scanLocalSkills, readSkillContent } from './scanners/local.ts';
+import { scanLocalSkills, readSkillContent, rescanLocalSkills, createSkill, installFromSource } from './scanners/local.ts';
 import {
   getSkills,
   getMeta,
   setMeta,
   getCategories,
   setCategories,
+  getLastChanges,
   type SkillRecord,
   type Category,
+  type ChangeSet,
 } from './store.ts';
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -73,6 +75,40 @@ function matchesQuery(s: Enriched, q: string): boolean {
     .join(' ')
     .toLowerCase()
     .includes(needle);
+}
+
+function buildLeaderboard() {
+  const list = enrich(getSkills());
+  const mtime = (p: string): number => {
+    try {
+      return statSync(p).mtimeMs;
+    } catch {
+      return 0;
+    }
+  };
+  const pick = (s: Enriched) => ({ id: s.id, name: s.displayName, categoryId: s.categoryId });
+  const bySize = [...list]
+    .sort((a, b) => b.bytes - a.bytes)
+    .slice(0, 5)
+    .map((s) => ({ ...pick(s), bytes: s.bytes, lines: s.lines }));
+  const byNotes = [...list]
+    .filter((s) => s.notes.trim())
+    .sort((a, b) => b.notes.length - a.notes.length)
+    .slice(0, 5)
+    .map((s) => ({ ...pick(s), noteLen: s.notes.length }));
+  const recentlyAdded = [...list]
+    .sort((a, b) => mtime(b.rawPath) - mtime(a.rawPath))
+    .slice(0, 5)
+    .map((s) => ({ ...pick(s), addedAt: new Date(mtime(s.rawPath)).toISOString() }));
+  return {
+    total: list.length,
+    conflictCount: list.filter((s) => s.conflict).length,
+    needsAttention: list.filter((s) => s.conflict || s.nonReadableId || s.missingVersion).length,
+    categorized: list.filter((s) => s.categoryId).length,
+    bySize,
+    byNotes,
+    recentlyAdded,
+  };
 }
 
 /* --------------------------- HTTP helpers --------------------------- */
@@ -138,6 +174,58 @@ const server = createServer(async (req, res) => {
     /* 健康检查 */
     if (pathname === '/api/health' && method === 'GET') {
       return sendJson(res, 200, { ok: true, ts: Date.now() });
+    }
+
+    /* 重新扫描（更新中心 M7） */
+    if (pathname === '/api/rescan' && method === 'POST') {
+      const { stats, changes } = rescanLocalSkills();
+      return sendJson(res, 200, { ok: true, stats, changes });
+    }
+
+    /* 上次扫描变更（更新中心） */
+    if (pathname === '/api/updates' && method === 'GET') {
+      return sendJson(
+        res,
+        200,
+        getLastChanges() ?? { scannedAt: null, added: [], removed: [], versionChanged: [] }
+      );
+    }
+
+    /* 本地资产排行榜（M6：无远端市场，落地为本机资产榜单） */
+    if (pathname === '/api/leaderboard' && method === 'GET') {
+      return sendJson(res, 200, buildLeaderboard());
+    }
+
+    /* 创建 skill（向导 M9） */
+    if (pathname === '/api/skills' && method === 'POST') {
+      try {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        if (!body.name) return sendJson(res, 400, { error: 'name 必填' });
+        const { id } = createSkill(body);
+        if (body.categoryId || body.tags || body.notes) {
+          setMeta(id, {
+            categoryId: body.categoryId || undefined,
+            tags: Array.isArray(body.tags) ? body.tags.map(String) : undefined,
+            notes: body.notes || undefined,
+          });
+        }
+        const skill = getSkills().find((s) => s.id === id);
+        return sendJson(res, 201, skill ? enrich([skill])[0] : { id });
+      } catch (e: any) {
+        return sendJson(res, 400, { error: String(e?.message ?? e) });
+      }
+    }
+
+    /* 一键安装（M8：从本地路径或 git URL） */
+    if (pathname === '/api/install' && method === 'POST') {
+      try {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        if (!body.source) return sendJson(res, 400, { error: 'source 必填' });
+        const result = installFromSource(String(body.source));
+        return sendJson(res, result.ok ? 201 : 400, result);
+      } catch (e: any) {
+        return sendJson(res, 500, { error: String(e?.message ?? e) });
+      }
     }
 
     /* skill 清单（支持 ?q= &category= 过滤） */
@@ -259,6 +347,22 @@ try {
   console.log(`[scan] found=${stats.found} scanned=${stats.scanned} skipped=${stats.skipped} (${Date.now() - t0}ms)`);
 } catch (err) {
   console.error('[scan] failed:', err);
+}
+
+/* 可选定时重扫（更新中心 M7）。默认关闭；设置 RESCAN_INTERVAL_MS>0 启用。 */
+const RESCAN_INTERVAL = Number(process.env.RESCAN_INTERVAL_MS ?? 0);
+if (RESCAN_INTERVAL > 0) {
+  setInterval(() => {
+    try {
+      const { changes } = rescanLocalSkills();
+      console.log(
+        `[rescan] +${changes.added.length} -${changes.removed.length} ~${changes.versionChanged.length}`
+      );
+    } catch (e) {
+      console.error('[rescan] error:', e);
+    }
+  }, RESCAN_INTERVAL);
+  console.log(`[rescan] scheduled every ${RESCAN_INTERVAL}ms`);
 }
 
 server.listen(PORT, '127.0.0.1', () => {

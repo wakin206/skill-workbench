@@ -630,4 +630,66 @@ body {
     grid-template-columns: 1fr;
     gap: 4px;
   }
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 新建按钮（导航右侧高亮） */
+.nav a.nav-new {
+  background: var(--primary);
+  color: #fff;
+}
+.nav a.nav-new:hover {
+  background: #2f5be0;
+}
+
+/* 排行榜两列布局 */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.two-col .panel {
+  margin-bottom: 0;
+}
+
+/* 榜单列表行 */
+.lb {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.lb-row:hover {
+  border-color: var(--primary);
+}
+.lb-name {
+  font-weight: 600;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-sub {
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 新建向导里的输入宽度统一 */
+.wizard .field input,
+.wizard .field select,
+.wizard .field textarea {
+  max-width: 520px;
 }

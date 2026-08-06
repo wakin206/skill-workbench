@@ -139,6 +139,9 @@ function route() {
     return renderDetail(decodeURIComponent(hash.slice('#/skill/'.length)));
   }
   if (hash.startsWith('#/categories')) return renderCategories();
+  if (hash.startsWith('#/leaderboard')) return renderLeaderboard();
+  if (hash.startsWith('#/updates')) return renderUpdates();
+  if (hash.startsWith('#/create')) return renderCreate();
   if (hash.startsWith('#/library')) return renderLibrary();
   return renderOverview();
 }
@@ -438,6 +441,192 @@ $search.addEventListener('input', () => {
     renderLibrary();
   }
 });
+
+/* --------------------------- 排行榜 M6 + 安装 M8 --------------------------- */
+async function renderLeaderboard() {
+  let d;
+  try {
+    d = await api('/api/leaderboard');
+  } catch (e) {
+    $app.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+    return;
+  }
+
+  const stats = `
+    <div class="metrics">
+      <div class="metric"><div class="num">${d.total}</div><div class="label">技能总数</div></div>
+      <div class="metric warn"><div class="num">${d.conflictCount}</div><div class="label">同名冲突</div></div>
+      <div class="metric warn"><div class="num">${d.needsAttention}</div><div class="label">待处理</div></div>
+      <div class="metric ok"><div class="num">${d.categorized}</div><div class="label">已分类</div></div>
+    </div>`;
+
+  const row = (it, sub) => `
+    <div class="lb-row" data-id="${esc(it.id)}">
+      <span class="lb-name">${esc(it.name)}</span>
+      <span class="lb-sub">${esc(sub)}</span>
+    </div>`;
+  const block = (title, items, sub) => `
+    <div class="panel">
+      <h2>${title}</h2>
+      ${items.length ? `<div class="lb">${items.map((it) => row(it, sub(it))).join('')}</div>` : '<div class="empty">暂无数据</div>'}
+    </div>`;
+
+  $app.innerHTML = `
+    <div class="view-head"><h1>本地资产排行榜</h1><span class="muted">基于本机已安装技能统计（无远端市场，落地为本机榜单）</span></div>
+    ${stats}
+    <div class="two-col">
+      ${block('体量 Top 5', d.bySize, (it) => fmtSize(it.bytes) + ' · ' + it.lines + ' 行')}
+      ${block('备注最详尽 Top 5', d.byNotes, (it) => it.noteLen + ' 字')}
+    </div>
+    ${block('最近新增 / 更新 Top 5', d.recentlyAdded, (it) => '更新于 ' + new Date(it.addedAt).toLocaleString('zh-CN'))}
+    <div class="panel">
+      <h2>一键安装</h2>
+      <div class="toolbar">
+        <input id="instSrc" placeholder="本地目录路径 或 git URL，如 /path/to/skill 或 https://github.com/x/y.git"
+          style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit" />
+        <button class="btn primary" id="instBtn">安装</button>
+      </div>
+      <div class="save-state" id="instState"></div>
+    </div>`;
+
+  $app.querySelectorAll('.lb-row[data-id]').forEach((el) =>
+    el.addEventListener('click', () => (location.hash = '#/skill/' + encodeURIComponent(el.dataset.id)))
+  );
+  document.getElementById('instBtn').addEventListener('click', async () => {
+    const src = document.getElementById('instSrc').value.trim();
+    const st = document.getElementById('instState');
+    if (!src) return toast('请填写来源');
+    st.textContent = '安装中…';
+    st.className = 'save-state saving';
+    try {
+      const r = await api('/api/install', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ source: src }),
+      });
+      if (r.ok) {
+        st.textContent = '已安装：' + r.message;
+        st.className = 'save-state ok';
+        toast('安装成功');
+      } else {
+        st.textContent = '失败：' + r.message;
+        st.className = 'save-state';
+      }
+    } catch (e) {
+      st.textContent = '安装失败：' + e.message;
+      st.className = 'save-state';
+    }
+  });
+}
+
+/* --------------------------- 更新中心 M7 --------------------------- */
+async function renderUpdates() {
+  let d;
+  try {
+    d = await api('/api/updates');
+  } catch (e) {
+    $app.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+    return;
+  }
+  const when = (t) => (t ? new Date(t).toLocaleString('zh-CN') : '—');
+  const listBlock = (title, items, html) => `
+    <div class="panel">
+      <h2>${title}</h2>
+      ${items.length ? `<div class="attention">${items.map(html).join('')}</div>` : '<div class="empty">无</div>'}
+    </div>`;
+
+  $app.innerHTML = `
+    <div class="view-head"><h1>更新中心</h1><span class="muted">对比上次扫描，发现本地技能的增删与版本变化</span></div>
+    <div class="panel">
+      <div class="toolbar">
+        <span class="muted">上次扫描：${when(d.scannedAt)}</span>
+        <span class="spacer"></span>
+        <button class="btn primary" id="rescanBtn">立即重新扫描</button>
+      </div>
+    </div>
+    ${listBlock('新增', d.added, (id) => `<div class="att-row"><span class="nm">${esc(id)}</span><span class="chip ok">新增</span></div>`)}
+    ${listBlock('移除', d.removed, (id) => `<div class="att-row"><span class="nm">${esc(id)}</span><span class="chip warn">已移除</span></div>`)}
+    ${listBlock('版本变化', d.versionChanged, (c) => `<div class="att-row"><span class="nm">${esc(c.id)}</span><span class="chip">${esc(c.from || '无')} → ${esc(c.to || '无')}</span></div>`)}`;
+
+  document.getElementById('rescanBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('rescanBtn');
+    btn.disabled = true;
+    btn.textContent = '扫描中…';
+    try {
+      await api('/api/rescan', { method: 'POST' });
+      toast('重新扫描完成');
+      renderUpdates();
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '立即重新扫描';
+      toast('扫描失败：' + e.message);
+    }
+  });
+}
+
+/* --------------------------- 创建向导 M9 --------------------------- */
+async function renderCreate() {
+  let cats = [];
+  try {
+    cats = await api('/api/categories');
+  } catch (e) {
+    $app.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+    return;
+  }
+  const catOpts = '<option value="">未分类</option>' + cats.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+
+  $app.innerHTML = `
+    <div class="view-head"><h1>新建技能向导</h1><span class="muted">生成新的 SKILL.md 到本地（只新增，不修改任何已有文件）</span></div>
+    <div class="panel wizard">
+      <h2>基本信息</h2>
+      <div class="field"><label>技能名称 *</label><input id="c-name" placeholder="如：PDF 提取器" /></div>
+      <div class="field"><label>目录名（可选，仅字母数字 _ -）</label><input id="c-dir" placeholder="留空则按名称自动生成" /></div>
+      <div class="field"><label>描述</label><textarea id="c-desc" placeholder="一句话说明用途"></textarea></div>
+      <div class="field"><label>版本</label><input id="c-ver" placeholder="如 0.1.0" /></div>
+      <div class="field"><label>作者</label><input id="c-author" placeholder="可选" /></div>
+      <div class="field"><label>许可证</label><input id="c-license" placeholder="可选" /></div>
+      <h2>本地标注</h2>
+      <div class="field"><label>分类</label><select id="c-cat">${catOpts}</select></div>
+      <div class="field"><label>标签（逗号分隔）</label><input id="c-tags" placeholder="如：实验, 高频" /></div>
+      <div class="field"><label>备注</label><textarea id="c-notes" placeholder="用途、注意事项…"></textarea></div>
+      <div class="save-state" id="cState"></div>
+      <button class="btn primary" id="createBtn">创建技能</button>
+    </div>`;
+
+  document.getElementById('createBtn').addEventListener('click', async () => {
+    const name = document.getElementById('c-name').value.trim();
+    if (!name) return toast('请填写技能名称');
+    const st = document.getElementById('cState');
+    st.textContent = '创建中…';
+    st.className = 'save-state saving';
+    const payload = {
+      name,
+      dirName: document.getElementById('c-dir').value.trim() || undefined,
+      description: document.getElementById('c-desc').value.trim() || undefined,
+      version: document.getElementById('c-ver').value.trim() || undefined,
+      author: document.getElementById('c-author').value.trim() || undefined,
+      license: document.getElementById('c-license').value.trim() || undefined,
+      categoryId: document.getElementById('c-cat').value || undefined,
+      tags: document.getElementById('c-tags').value.split(',').map((t) => t.trim()).filter(Boolean),
+      notes: document.getElementById('c-notes').value || undefined,
+    };
+    try {
+      const r = await api('/api/skills', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      st.textContent = '已创建 ✓';
+      st.className = 'save-state ok';
+      toast('技能已创建');
+      const newId = r.id || (r.skill && r.skill.id);
+      setTimeout(() => (location.hash = '#/skill/' + encodeURIComponent(newId)), 600);
+    } catch (e) {
+      st.textContent = '创建失败：' + e.message;
+      st.className = 'save-state';
+    }
+  });
+}
 
 /* ----------------------------- 启动 ----------------------------- */
 route();

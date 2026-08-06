@@ -117,3 +117,22 @@ export function getCategories(): Category[] {
 export function setCategories(categories: Category[]): void {
   writeJson(CATEGORIES_FILE, categories);
 }
+
+/* ----------------------- 上次扫描变更（更新中心） ----------------------- */
+
+export type ChangeSet = {
+  scannedAt: string;
+  added: string[];
+  removed: string[];
+  versionChanged: { id: string; from: string | null; to: string | null }[];
+};
+
+const LAST_CHANGES_FILE = 'last_changes.json';
+
+export function getLastChanges(): ChangeSet | null {
+  return readJson<ChangeSet | null>(LAST_CHANGES_FILE, null);
+}
+
+export function setLastChanges(changes: ChangeSet): void {
+  writeJson(LAST_CHANGES_FILE, changes);
+}
